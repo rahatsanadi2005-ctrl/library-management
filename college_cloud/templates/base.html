@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Unified Smart College Cloud{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div id="page-loader" class="page-loader"></div>
+
+    <div class="app-wrap">
+        {% if session.get('user_id') %}
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-ring">
+                    <span class="brand-ring-inner">CC</span>
+                </div>
+                <span class="brand-text">College Cloud</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'student_dashboard' or request.endpoint == 'faculty_dashboard' or request.endpoint == 'admin_dashboard' %}active{% endif %}">
+                    <span class="nav-icon">▣</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="{{ url_for('attendance_page') }}" class="nav-item {% if 'attendance' in request.endpoint %}active{% endif %}">
+                    <span class="nav-icon">✓</span>
+                    <span class="nav-text">Attendance</span>
+                </a>
+                <a href="{{ url_for('complaints_page') }}" class="nav-item {% if 'complaint' in request.endpoint %}active{% endif %}">
+                    <span class="nav-icon">!</span>
+                    <span class="nav-text">Complaints</span>
+                </a>
+                <a href="{{ url_for('library_page') }}" class="nav-item {% if 'library' in request.endpoint %}active{% endif %}">
+                    <span class="nav-icon">📚</span>
+                    <span class="nav-text">Library</span>
+                </a>
+                <a href="{{ url_for('assets_page') }}" class="nav-item {% if 'assets' in request.endpoint %}active{% endif %}">
+                    <span class="nav-icon">◇</span>
+                    <span class="nav-text">Assets</span>
+                </a>
+                <a href="{{ url_for('analytics_page') }}" class="nav-item {% if 'analytics' in request.endpoint %}active{% endif %}">
+                    <span class="nav-icon">▤</span>
+                    <span class="nav-text">Analytics</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile-card">
+                    <div class="user-avatar">{{ (session.get('name') or session.get('email') or 'U')[0]|upper }}</div>
+                    <div>
+                        <div class="user-profile-name">{{ session.get('name') or session.get('email') }}</div>
+                        <div class="user-profile-role">{{ session.get('role') }}</div>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="nav-item logout">Logout</a>
+            </div>
+        </aside>
+        {% endif %}
+
+        <main class="main-content">
+            {% if session.get('user_id') %}
+            <header class="topbar">
+                <div class="breadcrumb"><span>{% block heading %}Dashboard{% endblock %}</span></div>
+                <div class="navbar-right">
+                    <div class="notification-bell">
+                        <span class="pulse-dot"></span>
+                        🔔
+                    </div>
+                    <div id="live-clock" class="live-clock"></div>
+                    <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+                </div>
+            </header>
+            {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <div class="content-area">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

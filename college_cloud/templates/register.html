@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Unified Smart College Cloud</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="auth-split">
+        <div class="auth-split-left">
+            <h1 class="auth-hero-title">Unified Smart College Cloud</h1>
+            <p class="auth-hero-tagline">Create your student account and get started.</p>
+            <div class="auth-features">
+                <div class="auth-feature"><span class="auth-feature-dot"></span> Submit complaints and track status</div>
+                <div class="auth-feature"><span class="auth-feature-dot"></span> View library issues and due dates</div>
+                <div class="auth-feature"><span class="auth-feature-dot"></span> Access attendance and analytics</div>
+            </div>
+        </div>
+        <div class="auth-split-right">
+            <div class="auth-form-box">
+                <h2>Student Registration</h2>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-messages" style="position: relative; top: 0; right: 0; margin-bottom: 20px;">
+                    {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+                <form method="post" action="{{ url_for('register') }}">
+                    <div class="form-group">
+                        <input type="text" id="name" name="name" required placeholder=" " value="{{ request.form.name or '' }}">
+                        <label for="name">Full Name</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="email" id="email" name="email" required placeholder=" " value="{{ request.form.email or '' }}">
+                        <label for="email">Email</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="password" name="password" required placeholder=" ">
+                        <label for="password">Password</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="roll_no" name="roll_no" required placeholder=" " value="{{ request.form.roll_no or '' }}">
+                        <label for="roll_no">Roll Number</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="department" name="department" required placeholder="e.g. CSE, ECE" value="{{ request.form.department or '' }}">
+                        <label for="department">Department</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="number" id="year" name="year" required min="1" max="5" placeholder=" " value="{{ request.form.year or '' }}">
+                        <label for="year">Year</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Register</button>
+                </form>
+                <p class="auth-link">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

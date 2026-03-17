@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Analytics - College Cloud{% endblock %}
+{% block heading %}Analytics{% endblock %}
+{% block content %}
+<div class="dashboard-greeting reveal">
+    <h1>Analytics</h1>
+    <p class="date text-muted">Attendance, marks, and risk overview</p>
+</div>
+
+{% if is_student %}
+<div class="dashboard-grid">
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ risk.get('attendance_percent', 0) }}%</div>
+        <div class="stat-card-label">Attendance</div>
+        <div class="stat-card-icon">✓</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ risk.get('average_marks', 0) }}</div>
+        <div class="stat-card-label">Average Marks</div>
+        <div class="stat-card-icon">▤</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value"><span class="badge {% if risk.get('status') == 'At Risk' %}badge-danger{% else %}badge-success{% endif %}">{{ risk.get('status', 'Safe') }}</span></div>
+        <div class="stat-card-label">Status</div>
+        <div class="stat-card-icon">◉</div>
+        <div class="stat-card-bar"></div>
+    </div>
+</div>
+<div class="card reveal">
+    <div class="section-title">Subject-wise Marks</div>
+    {% if marks_chart.labels and marks_chart.data %}
+    <div class="chart-container">
+        <canvas id="marksChart"></canvas>
+    </div>
+    {% else %}
+    <p class="text-muted">No marks recorded yet.</p>
+    {% endif %}
+</div>
+{% if marks_list %}
+<div class="card reveal">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Subject</th><th>Marks</th></tr></thead>
+            <tbody>
+                {% for m in marks_list %}
+                <tr><td>{{ m.subject }}</td><td>{{ m.marks }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if is_admin %}
+<div class="card reveal">
+    <div class="section-title">Complaint Statistics</div>
+    <p class="text-muted">By Priority: HIGH {{ complaint_stats.by_priority.get('HIGH', 0) }}, MEDIUM {{ complaint_stats.by_priority.get('MEDIUM', 0) }}, LOW {{ complaint_stats.by_priority.get('LOW', 0) }}</p>
+    <p class="text-muted">By Status: Pending {{ complaint_stats.by_status.get('Pending', 0) }}, In Progress {{ complaint_stats.by_status.get('In Progress', 0) }}, Resolved {{ complaint_stats.by_status.get('Resolved', 0) }}</p>
+</div>
+<div class="card reveal">
+    <div class="section-title">Asset Statistics</div>
+    <p class="text-muted">Available: {{ asset_stats.get('Available', 0) }}, In Use: {{ asset_stats.get('In Use', 0) }}, Maintenance: {{ asset_stats.get('Maintenance', 0) }}</p>
+</div>
+<div class="card reveal">
+    <div class="section-title">Attendance Trend</div>
+    <div class="chart-container">
+        <canvas id="attendanceTrendChart"></canvas>
+    </div>
+</div>
+<div class="risk-section reveal">
+    <div class="section-title">Student Risk (Attendance &lt; 75% or Avg Marks &lt; 40 = At Risk)</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Roll No</th><th>Name</th><th>Dept</th><th>Year</th><th>Att %</th><th>Avg Marks</th><th>Status</th><th>Add Marks</th></tr>
+            </thead>
+            <tbody>
+                {% for s in students_risk %}
+                <tr>
+                    <td class="font-mono">{{ s.roll_no }}</td>
+                    <td>{{ s.name }}</td>
+                    <td>{{ s.department }}</td>
+                    <td>{{ s.year }}</td>
+                    <td class="font-mono">{{ s.attendance_percent }}%</td>
+                    <td class="font-mono">{{ s.average_marks }}</td>
+                    <td><span class="badge {% if s.status == 'At Risk' %}badge-danger{% else %}badge-success{% endif %}">{{ s.status }}</span></td>
+                    <td>
+                        <form method="post" action="{{ url_for('analytics_save_marks') }}" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                            <input type="hidden" name="student_id" value="{{ s.id }}">
+                            <input type="text" name="subject" placeholder="Subject" style="width: 80px; padding: 6px; background: transparent; border-bottom: 1px solid var(--gold-30); color: var(--silk);">
+                            <input type="number" name="marks" placeholder="Marks" step="0.01" style="width: 56px; padding: 6px; background: transparent; border-bottom: 1px solid var(--gold-30); color: var(--silk);">
+                            <button type="submit" class="btn btn-small btn-primary">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+(function () {
+    var att = {{ attendance_chart | tojson }};
+    if (att.labels && att.labels.length) {
+        var ctx = document.getElementById('attendanceTrendChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: att.labels,
+                    datasets: [{
+                        label: 'Attendance count',
+                        data: att.data,
+                        borderColor: '#d4af64',
+                        backgroundColor: 'rgba(212, 175, 100, 0.2)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(212, 175, 100, 0.08)' }, ticks: { color: 'rgba(245, 240, 232, 0.5)' } },
+                        x: { grid: { color: 'rgba(212, 175, 100, 0.08)' }, ticks: { color: 'rgba(245, 240, 232, 0.5)' } }
+                    }
+                }
+            });
+        }
+    }
+})();
+</script>
+{% endif %}
+
+{% if is_student and marks_chart.labels and marks_chart.data %}
+<script>
+(function () {
+    var ctx = document.getElementById('marksChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ marks_chart.labels | tojson }},
+                datasets: [{
+                    label: 'Marks',
+                    data: {{ marks_chart.data | tojson }},
+                    backgroundColor: 'rgba(212, 175, 100, 0.5)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { color: 'rgba(212, 175, 100, 0.08)' }, ticks: { color: 'rgba(245, 240, 232, 0.5)' } },
+                    x: { grid: { color: 'rgba(212, 175, 100, 0.08)' }, ticks: { color: 'rgba(245, 240, 232, 0.5)' } }
+                }
+            }
+        });
+    }
+})();
+</script>
+{% endif %}
+
+{% if not is_student and not is_admin %}
+<p class="text-muted reveal">Analytics available for students and admin.</p>
+{% endif %}
+{% endblock %}

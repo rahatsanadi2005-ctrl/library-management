@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Attendance - College Cloud{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block content %}
+<div class="dashboard-greeting reveal">
+    <h1>Attendance</h1>
+    <p class="date" id="page-date"></p>
+</div>
+
+{% if session.role == 'student' %}
+<div class="card reveal">
+    <div class="section-title">Mark Attendance (QR / Student ID)</div>
+    <p class="text-muted" style="margin-bottom: 1rem;">Use the form below to submit your Student ID (e.g. from QR code).</p>
+    <div id="camera-wrap" class="video-wrap">
+        <video id="qr-video" playsinline muted></video>
+        <div class="scan-overlay"></div>
+    </div>
+    <div class="qr-input-wrap">
+        <form id="attendance-mark-form">
+            <input type="number" id="student-id-input" name="student_id" placeholder="Enter Student ID" min="1">
+        </form>
+    </div>
+    <div style="text-align: center;">
+        <button type="submit" form="attendance-mark-form" class="btn btn-primary">Mark Attendance</button>
+    </div>
+</div>
+{% else %}
+<div class="filter-bar reveal">
+    <span class="text-muted">Filter:</span>
+    <a href="{{ url_for('attendance_page') }}" class="pill {% if not filter_date %}active{% endif %}">All</a>
+    <form method="get" action="{{ url_for('attendance_page') }}" style="display: flex; gap: 8px; align-items: center;">
+        <input type="date" id="date" name="date" value="{{ filter_date or '' }}">
+        <button type="submit" class="btn btn-secondary btn-small">Apply</button>
+    </form>
+</div>
+
+<div class="card reveal">
+    <div class="section-title">Mark Attendance (Faculty/Admin)</div>
+    <p class="text-muted" style="margin-bottom: 1rem;">Enter Student ID to mark attendance for today. Duplicate for same day is prevented.</p>
+    <form id="attendance-mark-form">
+        <div class="form-group" style="max-width: 220px;">
+            <input type="number" id="student-id-input" name="student_id" placeholder=" " min="1">
+            <label for="student-id-input">Student ID</label>
+        </div>
+        <button type="submit" class="btn btn-primary">Mark Attendance</button>
+    </form>
+</div>
+
+<div class="dashboard-layout">
+    <div class="dashboard-main">
+        <div class="card reveal">
+            <div class="section-title">Attendance List</div>
+            {% if attendance_list %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Date</th><th>Roll No</th><th>Name</th><th>Department</th><th>Year</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in attendance_list %}
+                        <tr>
+                            <td class="font-mono">{{ r.date }}</td>
+                            <td class="font-mono">{{ r.roll_no }}</td>
+                            <td>{{ r.name }}</td>
+                            <td>{{ r.department }}</td>
+                            <td>{{ r.year }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No attendance records. Use filter or mark attendance.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="dashboard-sidebar">
+        <div class="quick-actions-panel reveal">
+            <div class="activity-feed-title">Date</div>
+            <p class="font-mono text-muted" id="mini-calendar-date"></p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.getElementById('page-date') && (document.getElementById('page-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }));
+document.getElementById('mini-calendar-date') && (document.getElementById('mini-calendar-date').textContent = new Date().toLocaleDateString('en-IN', { dateStyle: 'full' }));
+</script>
+{% endblock %}

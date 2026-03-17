@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Complaints - College Cloud{% endblock %}
+{% block heading %}Complaints{% endblock %}
+{% block content %}
+<div class="dashboard-greeting reveal">
+    <h1>Complaints</h1>
+    <p class="date text-muted">{% if is_admin %}Manage all complaints{% else %}Submit and track your complaints{% endif %}</p>
+</div>
+
+{% if not is_admin %}
+<div class="reveal" style="margin-bottom: 20px;">
+    <button type="button" class="btn btn-primary" id="btn-add-complaint">Add Complaint</button>
+</div>
+<div id="add-complaint-panel" class="card reveal" style="display: none;">
+    <div class="section-title">Submit a Complaint</div>
+    <form method="post" action="{{ url_for('complaints_page') }}">
+        <div class="form-group">
+            <input type="text" id="title" name="title" required placeholder=" ">
+            <label for="title">Title</label>
+        </div>
+        <div class="form-group">
+            <textarea id="description" name="description" placeholder=" "></textarea>
+            <label for="description">Description</label>
+        </div>
+        <div class="form-group">
+            <input type="text" id="category" name="category" placeholder=" " value="General">
+            <label for="category">Category</label>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit Complaint</button>
+    </form>
+    <p class="text-muted" style="margin-top: 0.75rem; font-size: 0.85rem;">Priority is set automatically (e.g. urgent, exam → HIGH; delay, issue → MEDIUM).</p>
+</div>
+{% endif %}
+
+{% if is_admin %}
+<div class="filter-bar reveal">
+    <span class="text-muted">Sort by:</span>
+    <a href="{{ url_for('complaints_page', sort='priority') }}" class="pill {% if sort_by == 'priority' %}active{% endif %}">Priority</a>
+    <a href="{{ url_for('complaints_page', sort='date') }}" class="pill {% if sort_by == 'date' %}active{% endif %}">Date</a>
+    <a href="{{ url_for('complaints_page', sort='status') }}" class="pill {% if sort_by == 'status' %}active{% endif %}">Status</a>
+</div>
+{% endif %}
+
+{% set pending = complaints|selectattr('status', 'equalto', 'Pending')|list if complaints else [] %}
+{% set in_progress = complaints|selectattr('status', 'equalto', 'In Progress')|list if complaints else [] %}
+{% set resolved = complaints|selectattr('status', 'equalto', 'Resolved')|list if complaints else [] %}
+
+<div class="kanban reveal">
+    <div class="kanban-column">
+        <div class="kanban-column-title">Pending</div>
+        {% for c in pending %}
+        <div class="complaint-card">
+            <span class="badge {% if c.priority == 'HIGH' %}badge-high{% elif c.priority == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}" style="float: right;">{{ c.priority }}</span>
+            <div class="complaint-card-title">{{ c.title }}</div>
+            <div class="complaint-card-desc">{{ c.description or '-' }}</div>
+            <div class="complaint-card-meta">{% if is_admin %}{{ c.name }} ({{ c.roll_no }}) · {% endif %}{{ c.created_at[:10] if c.created_at else '-' }}</div>
+            {% if is_admin %}
+            <form method="post" action="{{ url_for('complaint_update_status') }}" style="margin-top: 10px;">
+                <input type="hidden" name="complaint_id" value="{{ c.id }}">
+                <select name="status" onchange="this.form.submit()" class="form-group" style="margin-bottom: 0;">
+                    <option value="Pending" {% if c.status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% if not pending %}<p class="text-muted" style="font-size: 0.85rem;">None</p>{% endif %}
+    </div>
+    <div class="kanban-column">
+        <div class="kanban-column-title">In Progress</div>
+        {% for c in in_progress %}
+        <div class="complaint-card">
+            <span class="badge {% if c.priority == 'HIGH' %}badge-high{% elif c.priority == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}" style="float: right;">{{ c.priority }}</span>
+            <div class="complaint-card-title">{{ c.title }}</div>
+            <div class="complaint-card-desc">{{ c.description or '-' }}</div>
+            <div class="complaint-card-meta">{% if is_admin %}{{ c.name }} ({{ c.roll_no }}) · {% endif %}{{ c.created_at[:10] if c.created_at else '-' }}</div>
+            {% if is_admin %}
+            <form method="post" action="{{ url_for('complaint_update_status') }}" style="margin-top: 10px;">
+                <input type="hidden" name="complaint_id" value="{{ c.id }}">
+                <select name="status" onchange="this.form.submit()" class="form-group" style="margin-bottom: 0;">
+                    <option value="Pending" {% if c.status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% if not in_progress %}<p class="text-muted" style="font-size: 0.85rem;">None</p>{% endif %}
+    </div>
+    <div class="kanban-column">
+        <div class="kanban-column-title">Resolved</div>
+        {% for c in resolved %}
+        <div class="complaint-card">
+            <span class="badge {% if c.priority == 'HIGH' %}badge-high{% elif c.priority == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}" style="float: right;">{{ c.priority }}</span>
+            <div class="complaint-card-title">{{ c.title }}</div>
+            <div class="complaint-card-desc">{{ c.description or '-' }}</div>
+            <div class="complaint-card-meta">{% if is_admin %}{{ c.name }} ({{ c.roll_no }}) · {% endif %}{{ c.created_at[:10] if c.created_at else '-' }}</div>
+            {% if is_admin %}
+            <form method="post" action="{{ url_for('complaint_update_status') }}" style="margin-top: 10px;">
+                <input type="hidden" name="complaint_id" value="{{ c.id }}">
+                <select name="status" onchange="this.form.submit()" class="form-group" style="margin-bottom: 0;">
+                    <option value="Pending" {% if c.status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% if not resolved %}<p class="text-muted" style="font-size: 0.85rem;">None</p>{% endif %}
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('btn-add-complaint') && document.getElementById('btn-add-complaint').addEventListener('click', function () {
+    var panel = document.getElementById('add-complaint-panel');
+    if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+});
+</script>
+{% endblock %}

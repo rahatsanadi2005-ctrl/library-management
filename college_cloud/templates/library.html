@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Library - College Cloud{% endblock %}
+{% block heading %}Library{% endblock %}
+{% block content %}
+<div class="dashboard-greeting reveal">
+    <h1>Library</h1>
+    <p class="date text-muted">Books, issues, and returns</p>
+</div>
+
+{% if is_admin %}
+<div class="card reveal">
+    <div class="section-title">Add Book</div>
+    <form method="post" action="{{ url_for('library_page') }}">
+        <input type="hidden" name="action" value="add_book">
+        <div class="form-row">
+            <div class="form-group">
+                <input type="text" name="title" required placeholder=" ">
+                <label>Title</label>
+            </div>
+            <div class="form-group">
+                <input type="text" name="author" placeholder=" ">
+                <label>Author</label>
+            </div>
+            <div class="form-group">
+                <input type="text" name="isbn" placeholder=" ">
+                <label>ISBN</label>
+            </div>
+            <div class="form-group">
+                <input type="number" name="quantity" value="1" min="1" placeholder=" ">
+                <label>Quantity</label>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Add Book</button>
+    </form>
+</div>
+{% endif %}
+
+{% if session.role in ['admin', 'faculty'] %}
+<div class="card reveal">
+    <div class="section-title">Issue Book</div>
+    <form method="post" action="{{ url_for('library_page') }}">
+        <input type="hidden" name="action" value="issue_book">
+        <div class="form-row">
+            <div class="form-group">
+                <select name="book_id" required>
+                    <option value="">Select book</option>
+                    {% for b in books %}
+                    {% if b.quantity > 0 %}
+                    <option value="{{ b.id }}">{{ b.title }} ({{ b.quantity }} left)</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+                <label>Book</label>
+            </div>
+            <div class="form-group">
+                <select name="issued_to">
+                    <option value="">Select student</option>
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.name }} ({{ s.roll_no }})</option>
+                    {% endfor %}
+                </select>
+                <label>Issue to Student</label>
+            </div>
+        </div>
+        <input type="hidden" name="issue_role" value="student">
+        <button type="submit" class="btn btn-success">Issue Book</button>
+    </form>
+    <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.85rem;">Due date = issue date + 14 days. Fine: ₹5 per day overdue.</p>
+</div>
+{% endif %}
+
+<div class="filter-bar reveal">
+    <span class="text-muted">View:</span>
+    <button type="button" class="pill active" data-view="grid">Grid</button>
+    <button type="button" class="pill" data-view="list">List</button>
+</div>
+
+<div id="library-grid" class="book-grid reveal">
+    {% for b in books %}
+    <div class="book-card">
+        <div class="book-spine"></div>
+        <div class="book-card-body">
+            <div class="book-card-title">{{ b.title }}</div>
+            <div class="book-card-meta">{{ b.author or '-' }}</div>
+            <div>
+                <span class="book-status-dot {% if b.quantity > 0 %}available{% else %}issued{% endif %}"></span>
+                <span class="text-muted">{{ b.quantity }} available</span>
+            </div>
+            {% if is_admin %}
+            <form method="post" action="{{ url_for('library_page') }}" style="margin-top: 12px; display: flex; gap: 8px; align-items: center;">
+                <input type="hidden" name="action" value="update_quantity">
+                <input type="hidden" name="book_id" value="{{ b.id }}">
+                <input type="number" name="quantity" value="{{ b.quantity }}" min="0" style="width: 60px; padding: 6px; background: transparent; border-bottom: 1px solid var(--gold-30); color: var(--silk);">
+                <button type="submit" class="btn btn-small btn-secondary">Update</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% if not books %}<p class="text-muted reveal">No books in library.</p>{% endif %}
+
+{% if is_admin or issued_all %}
+<div class="card reveal">
+    <div class="section-title">Currently Issued</div>
+    {% if issued_all %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Issued To</th>{% if is_admin %}<th>Return</th>{% endif %}</tr>
+            </thead>
+            <tbody>
+                {% for i in issued_all %}
+                <tr>
+                    <td>{{ i.title }}</td>
+                    <td class="font-mono">{{ i.issue_date }}</td>
+                    <td class="font-mono">{{ i.due_date }}</td>
+                    <td>{{ i.issued_to_role }} #{{ i.issued_to_id }}</td>
+                    {% if is_admin %}
+                    <td>
+                        <form method="post" action="{{ url_for('library_return', issue_id=i.id) }}" style="display: inline;">
+                            <button type="submit" class="btn btn-small btn-primary">Return</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">No books currently issued.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="card reveal">
+    <div class="section-title">My Issued Books</div>
+    {% if my_issued %}
+    <div class="book-grid">
+        {% for i in my_issued %}
+        <div class="book-card">
+            <div class="book-spine"></div>
+            <div class="book-card-body">
+                <div class="book-card-title">{{ i.title }}</div>
+                <div class="book-card-meta">{{ i.author or '-' }}</div>
+                <div class="font-mono" style="margin-top: 8px;">Due: {{ i.due_date }}</div>
+                <div class="fine-badge overdue">₹5 per day after due</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">You have no issued books.</p>
+    {% endif %}
+</div>
+{% endblock %}

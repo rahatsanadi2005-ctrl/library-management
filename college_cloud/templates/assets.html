@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Assets - College Cloud{% endblock %}
+{% block heading %}Assets{% endblock %}
+{% block content %}
+<div class="dashboard-greeting reveal">
+    <h1>Assets</h1>
+    <p class="date text-muted">{% if is_admin %}Manage and assign assets{% else %}Your assigned assets{% endif %}</p>
+</div>
+
+{% if is_admin %}
+<div class="card reveal">
+    <div class="section-title">Add Asset</div>
+    <form method="post" action="{{ url_for('assets_page') }}">
+        <input type="hidden" name="action" value="add">
+        <div class="form-row">
+            <div class="form-group">
+                <input type="text" name="name" required placeholder=" ">
+                <label>Name</label>
+            </div>
+            <div class="form-group">
+                <input type="text" name="category" placeholder="e.g. Laptop, Projector">
+                <label>Category</label>
+            </div>
+            <div class="form-group">
+                <input type="text" name="description" placeholder=" ">
+                <label>Description</label>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Add Asset</button>
+    </form>
+</div>
+<div class="card reveal">
+    <div class="section-title">Assign Asset to Faculty</div>
+    <form method="post" action="{{ url_for('assets_page') }}">
+        <input type="hidden" name="action" value="assign">
+        <div class="form-row">
+            <div class="form-group">
+                <select name="asset_id" required>
+                    <option value="">Select asset</option>
+                    {% for a in available_assets %}
+                    <option value="{{ a.id }}">{{ a.name }} ({{ a.category }})</option>
+                    {% endfor %}
+                </select>
+                <label>Asset (Available only)</label>
+            </div>
+            <div class="form-group">
+                <select name="faculty_id" required>
+                    <option value="">Select faculty</option>
+                    {% for f in faculty_list %}
+                    <option value="{{ f.id }}">{{ f.name }} ({{ f.email }})</option>
+                    {% endfor %}
+                </select>
+                <label>Faculty</label>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-success">Assign</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="asset-grid reveal">
+    {% for a in assets %}
+    <div class="asset-card">
+        <div class="asset-card-icon">◇</div>
+        <div class="asset-card-name">{{ a.name }}</div>
+        <div class="asset-card-category">{{ a.category or 'General' }}</div>
+        <div class="asset-card-meta text-muted">{{ a.description or '-' }}</div>
+        <span class="badge {% if a.status == 'Available' %}badge-success{% elif a.status == 'In Use' %}badge-info{% else %}badge-warning{% endif %}">{{ a.status }}</span>
+        {% if is_admin and a.assigned_email %}
+        <div class="asset-assigned">
+            <div class="avatar-initial">{{ a.assigned_email[0]|upper }}</div>
+            <span class="text-muted">{{ a.assigned_email }}</span>
+        </div>
+        {% endif %}
+        {% if is_admin %}
+        <div style="margin-top: 12px;">
+            <form method="post" action="{{ url_for('assets_page') }}" style="display: inline;">
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" name="asset_id" value="{{ a.id }}">
+                <input type="hidden" name="name" value="{{ a.name }}">
+                <input type="hidden" name="category" value="{{ a.category or '' }}">
+                <input type="hidden" name="description" value="{{ a.description or '' }}">
+                <select name="status" onchange="this.form.submit()" style="padding: 6px 10px; background: transparent; border-bottom: 1px solid var(--gold-30); color: var(--silk); margin-right: 8px;">
+                    <option value="Available" {% if a.status == 'Available' %}selected{% endif %}>Available</option>
+                    <option value="In Use" {% if a.status == 'In Use' %}selected{% endif %}>In Use</option>
+                    <option value="Maintenance" {% if a.status == 'Maintenance' %}selected{% endif %}>Maintenance</option>
+                </select>
+            </form>
+            {% if a.assigned_to %}
+            <form method="post" action="{{ url_for('assets_page') }}" style="display: inline;">
+                <input type="hidden" name="action" value="unassign">
+                <input type="hidden" name="asset_id" value="{{ a.id }}">
+                <button type="submit" class="btn btn-small btn-secondary">Unassign</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% if not assets %}<p class="text-muted reveal">No assets.</p>{% endif %}
+{% endblock %}

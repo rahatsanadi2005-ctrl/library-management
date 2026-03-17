@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard - College Cloud{% endblock %}
+{% block heading %}Student Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-greeting reveal">
+    <h1>Good Morning, {{ session.get('name') or 'Student' }}</h1>
+    <p class="date" id="dashboard-date"></p>
+</div>
+
+<div class="dashboard-grid">
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ risk.get('attendance_percent', 0) }}%</div>
+        <div class="stat-card-label">Attendance</div>
+        <div class="stat-card-icon">✓</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ risk.get('average_marks', 0) }}</div>
+        <div class="stat-card-label">Average Marks</div>
+        <div class="stat-card-icon">▤</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ risk.get('status', 'Safe') }}</div>
+        <div class="stat-card-label">Status</div>
+        <div class="stat-card-icon">◉</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ issued|length }}</div>
+        <div class="stat-card-label">Books Issued</div>
+        <div class="stat-card-icon">📚</div>
+        <div class="stat-card-bar"></div>
+    </div>
+</div>
+
+<div class="dashboard-layout">
+    <div class="dashboard-main">
+        <div class="card reveal">
+            <div class="section-title">Quick Links</div>
+            <p class="text-muted">Use the sidebar to access <strong>Attendance</strong> (QR scan), <strong>Complaints</strong>, <strong>Library</strong>, and <strong>Analytics</strong>.</p>
+        </div>
+        {% if issued %}
+        <div class="card reveal">
+            <div class="section-title">My Issued Books</div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Book</th><th>Author</th><th>Due Date</th><th>Fine</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for i in issued %}
+                        <tr>
+                            <td>{{ i.title }}</td>
+                            <td>{{ i.author }}</td>
+                            <td class="font-mono">{{ i.due_date }}</td>
+                            <td>{% if i.returned %}Returned{% else %}₹5/day after due{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="dashboard-sidebar">
+        <div class="quick-actions-panel reveal">
+            <div class="activity-feed-title">Your Status</div>
+            <p class="text-muted" style="margin-bottom: 8px;">Attendance: {{ risk.get('attendance_present', 0) }} / {{ risk.get('attendance_total', 0) }} days</p>
+            <span class="badge {% if risk.get('status') == 'At Risk' %}badge-danger{% else %}badge-success{% endif %}">{{ risk.get('status', 'Safe') }}</span>
+        </div>
+        <div class="activity-feed reveal">
+            <div class="activity-feed-title">Quick Actions</div>
+            <a href="{{ url_for('attendance_page') }}" class="btn btn-primary btn-small" style="display: block; text-align: center; margin-bottom: 8px;">Mark Attendance</a>
+            <a href="{{ url_for('complaints_page') }}" class="btn btn-secondary btn-small" style="display: block; text-align: center;">Submit Complaint</a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('dashboard-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - College Cloud{% endblock %}
+{% block heading %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-greeting reveal">
+    <h1>Good Morning, {{ session.get('name') or 'Admin' }}</h1>
+    <p class="date" id="dashboard-date"></p>
+</div>
+
+<div class="dashboard-grid">
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ complaint_stats.by_priority.get('HIGH', 0) }}</div>
+        <div class="stat-card-label">High Priority Complaints</div>
+        <div class="stat-card-icon">!</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ complaint_stats.by_priority.get('MEDIUM', 0) }}</div>
+        <div class="stat-card-label">Medium Priority</div>
+        <div class="stat-card-icon">◐</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ asset_stats.get('Available', 0) }}</div>
+        <div class="stat-card-label">Assets Available</div>
+        <div class="stat-card-icon">◇</div>
+        <div class="stat-card-bar"></div>
+    </div>
+    <div class="stat-card reveal">
+        <div class="stat-card-value">{{ asset_stats.get('In Use', 0) }}</div>
+        <div class="stat-card-label">Assets In Use</div>
+        <div class="stat-card-icon">▣</div>
+        <div class="stat-card-bar"></div>
+    </div>
+</div>
+
+<div class="dashboard-layout">
+    <div class="dashboard-main">
+        <div class="card reveal">
+            <div class="section-title">Attendance Trend</div>
+            <div class="chart-container">
+                <canvas id="adminAttendanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="dashboard-sidebar">
+        <div class="quick-actions-panel reveal">
+            <div class="activity-feed-title">Quick Actions</div>
+            <p class="text-muted" style="margin-bottom: 12px;">Use the sidebar to manage attendance, complaints, library, assets, and analytics.</p>
+            <a href="{{ url_for('complaints_page') }}" class="btn btn-primary btn-small" style="display: block; text-align: center; margin-bottom: 8px;">View Complaints</a>
+            <a href="{{ url_for('assets_page') }}" class="btn btn-secondary btn-small" style="display: block; text-align: center;">Manage Assets</a>
+        </div>
+        <div class="activity-feed reveal">
+            <div class="activity-feed-title">Overview</div>
+            <div class="timeline">
+                <div class="timeline-item"><time>Complaints</time> H: {{ complaint_stats.by_priority.get('HIGH', 0) }} · M: {{ complaint_stats.by_priority.get('MEDIUM', 0) }} · L: {{ complaint_stats.by_priority.get('LOW', 0) }}</div>
+                <div class="timeline-item"><time>Assets</time> Available: {{ asset_stats.get('Available', 0) }} · In Use: {{ asset_stats.get('In Use', 0) }} · Maintenance: {{ asset_stats.get('Maintenance', 0) }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('dashboard-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+(function () {
+    var data = {{ attendance_chart | tojson }};
+    if (data.labels && data.labels.length) {
+        new Chart(document.getElementById('adminAttendanceChart'), {
+            type: 'bar',
+            data: {
+                labels: data.labels,
+                datasets: [{ label: 'Attendance count', data: data.data, backgroundColor: 'rgba(212, 175, 100, 0.5)' }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(212, 175, 100, 0.08)' }, ticks: { color: 'rgba(245, 240, 232, 0.5)' } },
+                    x: { grid: { color: 'rgba(212, 175, 100, 0.08)' }, ticks: { color: 'rgba(245, 240, 232, 0.5)' } }
+                }
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}
